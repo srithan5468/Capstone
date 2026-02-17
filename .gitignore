@@ -1,0 +1,1 @@
+# TestNG & reports test-output/ target/ # Logs *.log # OS files .DS_Store # IDE files .classpath .project .settings/
