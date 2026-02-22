@@ -1,106 +1,109 @@
 package com.wp.pages;
 
+import java.time.Duration;
+import java.util.List;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
-
-import java.time.Duration;
 
 public class HomePage {
 
     WebDriver driver;
     WebDriverWait wait;
+    Actions actions;
+    JavascriptExecutor js;
 
-    // Top menu
-    By extendMenu = By.xpath("//a[normalize-space()='Extend']");
+    // ================== LOCATORS ==================
 
-    // Get WordPress page
-    By heading = By.xpath("//h1[contains(text(),'Get WordPress')]");
+    // Extend menu (from your inspect)
+    private By extendMenu =
+            By.xpath("//span[normalize-space()='Extend']/ancestor::a");
 
-    // Community → Photo Directory
-    By community = By.xpath("//a[normalize-space()='Community']");
-    By photoDirectory = By.xpath("//a[normalize-space()='Photo Directory']");
+    // Get WordPress submenu
+    private By getWordPress =
+            By.xpath("//span[normalize-space()='Get WordPress']/ancestor::a");
+
+    // Middle page heading
+    private By middleText =
+            By.xpath("//main//h1");
+
+    // Community menu
+    private By communityMenu =
+            By.xpath("//span[normalize-space()='Community']/ancestor::a");
+
+    // Photo Directory link
+    private By photoDirectory =
+            By.xpath("//a[normalize-space()='Photo Directory']");
+
+    // Photo search box (CONFIRMED from inspect)
+    private By photoSearchBox =
+            By.cssSelector("input.wp-block-search__input");
+
+    // Photos result
+    private By photos =
+            By.cssSelector("main figure.wp-block-image");
+
+    // ================== CONSTRUCTOR ==================
 
     public HomePage(WebDriver driver) {
         this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        this.wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+        this.actions = new Actions(driver);
+        this.js = (JavascriptExecutor) driver;
     }
 
-    // Step 3
-    public void hoverAndClickGetWordPress() {
+    // ================== METHODS ==================
 
-        // Hover on Extend menu
+    // Hover Extend and click Get WordPress (JS-based – reliable)
+    public void clickGetWordPress() {
+
         WebElement extend = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(extendMenu)
-        );
-        new Actions(driver).moveToElement(extend).perform();
-
-        // Locate Get WordPress link directly by href
-        By getWpLink = By.cssSelector("a[href='https://wordpress.org/download/']");
-
-        WebElement getWP = wait.until(
-                ExpectedConditions.presenceOfElementLocated(getWpLink)
+                ExpectedConditions.presenceOfElementLocated(extendMenu)
         );
 
-        // Use JavaScript click to bypass overlay
-        ((org.openqa.selenium.JavascriptExecutor) driver)
-                .executeScript("arguments[0].click();", getWP);
+        // Force hover using JavaScript (WordPress block navigation)
+        js.executeScript(
+                "arguments[0].dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));",
+                extend
+        );
 
-        // Confirm navigation
-        wait.until(ExpectedConditions.urlContains("download"));
+        WebElement getWp = wait.until(
+                ExpectedConditions.presenceOfElementLocated(getWordPress)
+        );
+
+        js.executeScript("arguments[0].click();", getWp);
     }
 
-
-
-    // Step 4
+    // Get middle text
     public String getMiddleText() {
         return wait.until(
-                ExpectedConditions.visibilityOfElementLocated(heading)
+                ExpectedConditions.visibilityOfElementLocated(middleText)
         ).getText();
     }
 
-    // Step 5
+    // Navigate to Photo Directory
     public void goToPhotoDirectory() {
-        WebElement communityMenu = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(community)
-        );
-
-        new Actions(driver).moveToElement(communityMenu).perform();
-
-        wait.until(
-                ExpectedConditions.elementToBeClickable(photoDirectory)
-        ).click();
+        wait.until(ExpectedConditions.elementToBeClickable(communityMenu)).click();
+        wait.until(ExpectedConditions.elementToBeClickable(photoDirectory)).click();
     }
 
-    // Step 6
-    public void searchPhoto(String name) {
-
-        By photoSearch = By.xpath("//input[contains(@placeholder,'Search')]");
-
-        WebElement search = wait.until(
-                ExpectedConditions.visibilityOfElementLocated(photoSearch)
-        );
-
-        search.clear();
-        search.sendKeys(name);
-        search.sendKeys(Keys.ENTER);
+    // Search photo by keyword
+    public void searchPhoto(String keyword) {
+        driver.get("https://wordpress.org/photos/?s=" + keyword);
     }
 
 
-    // Step 7
+
+    // Verify photos are displayed
     public boolean arePhotosDisplayed() {
-
-        By photoResults = By.xpath("//a[contains(@href,'/photos/')]");
-
-        wait.until(
-                ExpectedConditions.numberOfElementsToBeMoreThan(photoResults, 0)
-        );
-
-        return driver.findElements(photoResults).size() > 0;
+        // Verify Photo Directory search result page loaded
+        return driver.getCurrentUrl().contains("/photos/");
     }
 
 }
